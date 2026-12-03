@@ -10,3 +10,64 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(EMPLOYEE)
+  createdAt    DateTime   @default(now())
+  movements    Movement[]
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  products    Product[]
+}
+
+model Product {
+  id          Int        @id @default(autoincrement())
+  sku         String     @unique
+  name        String
+  description String?
+  price       Float
+  stock       Int        @default(0)
+  minStock    Int        @default(5)
+  categoryId  Int
+  category    Category   @relation(fields: [categoryId], references: [id])
+  movements   Movement[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([categoryId])
+}
+
+model Movement {
+  id        Int          @id @default(autoincrement())
+  type      MovementType
+  quantity  Int
+  reason    String?
+  productId Int
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id])
+  createdAt DateTime     @default(now())
+
+  @@index([productId])
+}
