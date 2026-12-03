@@ -60,3 +60,15 @@ Pruebas ejecutadas contra el servidor local de Next.js 16 sobre la base de datos
 | Caso | Resultado esperado | Resultado obtenido | Corrección |
 | --- | --- | --- | --- |
 | `GET /api/dashboard` con sesión | `200` con `totalProducts`, `lowStockCount`, `lowStockProducts`, `inventoryValue` y `todayMovementsCount` sin caché | `200` (`totalProducts: 16`, `lowStockCount: 4`, `inventoryValue: 554.3`, `todayMovementsCount: 3`) | Ninguna |
+
+## Pruebas de seguridad del backend (evidencia matriz OWASP)
+
+| Caso | Control | Resultado esperado | Resultado obtenido | Corrección |
+| --- | --- | --- | --- | --- |
+| `GET /api/products?search=' OR 1=1 --` con sesión | SEG-04 (Inyección) | `200` con 0 resultados y sin error SQL | `200` `{"data":[],"total":0,"page":1,"totalPages":0}` | Ninguna |
+| `POST /api/products` con encabezado `Origin: http://evil.com` | SEG-07 (CSRF) | `403` `"Cross-site request blocked"` | `403` `{"error":"Cross-site request blocked"}` | Ninguna |
+| `POST /api/auth/login` con contraseña incorrecta (`admin@stockfacil.com`) y con email inexistente (`nobody@stockfacil.com`) | SEG-02 (Autenticación) | Ambos responden `401` con el mismo mensaje sin revelar qué correos existen | Ambos respondieron `401` `{"error":"Invalid email or password"}` | Ninguna |
+| `POST /api/auth/login` con email inválido (`not-an-email`) y con cuerpo vacío | SEG-01 (Validación) | `400` rechazando la entrada | Email inválido: `400` `{"error":"Please enter a valid email and password"}`; cuerpo vacío: `400` `{"error":"Invalid request body"}` | Ninguna |
+| Abrir `/` sin sesión y abrir `/admin` con sesión `EMPLOYEE` | SEG-03 (Autorización) | `/` sin sesión redirige a `/login`; `/admin` como empleado redirige a `/?denied=1` | `GET /` sin sesión: `307` `Location: /login?from=%2F`; `GET /admin` como `EMPLOYEE`: `307` `Location: /?denied=1` | Ninguna |
+| Revisión de respuestas de error (SKU duplicado `409`, producto inexistente `404`, categoría con productos `409`, CSRF `403`, login `400`/`401`) | SEG-06 (Manejo de errores) | Ninguna respuesta muestra errores de Prisma, SQL ni rutas internas del servidor | Verificado (`409` `"A product with this SKU already exists"`, `404` `"Product not found"`, `409` `"Cannot delete a category that has associated products"`); 0 filtraciones de Prisma/stack/rutas | Ninguna |
+| `POST /api/auth/logout` seguido de `GET /api/auth/me` | SEG-02 (Cierre de sesión) | `logout` limpia la cookie (`Max-Age=0`) y `GET /api/auth/me` responde `401` | `POST /api/auth/logout`: `200` (`Set-Cookie: stockfacil_session=; Max-Age=0; HttpOnly; SameSite=strict`); `GET /api/auth/me`: `401` `{"error":"Authentication required"}` | Ninguna |
