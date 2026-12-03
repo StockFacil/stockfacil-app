@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "realtime": "tsx src/modules/realtime/server.ts",
+    "realtime:server": "tsx src/modules/realtime/server.ts",
     "grpc:server": "tsx src/modules/grpc/server.ts",
     "grpc:client": "tsx src/modules/grpc/client.ts",
     "soap:server": "tsx src/modules/soap/server.ts",
