@@ -1,4 +1,4 @@
-# Rendering strategies
+﻿# Rendering strategies
 
 Owner: Karina
 Branch: `feature/frontend-rendering`
@@ -37,7 +37,6 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
 **How to verify:** the page footer shows "rendered on the server at …". The time changes on every reload.
 
-![SSR App Router](img/ssr-app-router.png)
 
 ## SSG: `/about`
 
@@ -53,7 +52,6 @@ export default async function AboutPage() {
 
 **How to verify:** the "page generated at …" time does not change when the page is reloaded.
 
-![SSG About](img/ssg-about.png)
 
 ## ISR: `/catalog`
 
@@ -74,9 +72,6 @@ async function CatalogContent() {
 3. Reload `/catalog`: it still shows 13 and the same time, because the page is cached.
 4. After 60 seconds, reload: it shows 18 and a new time, because the page was regenerated.
 
-| Before (cached) | After 60 s (regenerated) |
-| --- | --- |
-| ![ISR before](img/isr-before.png) | ![ISR after](img/isr-after.png) |
 
 ## CSR: `/movements`
 
@@ -84,7 +79,6 @@ The whole page is a client component (`"use client"`). The server only sends the
 
 The form uses the `useCreateMovement` mutation. After a movement is registered, the `["products"]`, `["dashboard"]` and `["movements"]` queries are invalidated, so the history table, the product list and the dashboard update automatically.
 
-![CSR Movements](img/csr-movements.png)
 
 ## Jamstack: `/catalog/jamstack`
 
@@ -97,7 +91,6 @@ The endpoint is read-only and only exposes safe fields (name, category, price an
 
 **How to verify:** in an incognito window, without signing in, both `/catalog/jamstack` and `/api/public/catalog` work.
 
-![Jamstack in incognito](img/jamstack-incognito.png)
 
 ## App Router vs Pages Router
 
@@ -119,9 +112,6 @@ The product detail is built both ways so they can be compared:
 | 404 page | `notFound()` → `src/app/not-found.tsx` | `return { notFound: true }` → default Next.js 404 |
 | Caching | `"use cache"` and `cacheLife` | `revalidate` in `getStaticProps` |
 
-| App Router | Pages Router |
-| --- | --- |
-| ![App Router](img/ssr-app-router.png) | ![Pages Router](img/ssr-pages-router.png) |
 
 ## Error handling (RF-10)
 
@@ -129,6 +119,3 @@ The product detail is built both ways so they can be compared:
 - `src/app/not-found.tsx`: 404 page for unknown routes and products that do not exist.
 - `src/api/client.ts`: if `fetch` fails because of the network, it shows "Could not connect, check your connection". If the backend responds with `{ error }`, that message is shown on screen.
 
-| General error | 404 |
-| --- | --- |
-| ![Error](img/error.png) | ![Not found](img/not-found.png) |
