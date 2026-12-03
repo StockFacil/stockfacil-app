@@ -1,24 +1,24 @@
-# Arquitectura del Sistema
+# System Architecture
 
-Responsable: Ney
+Owner: Ney
 
-## Diagrama de arquitectura
+## Architecture Diagram
 
 ```mermaid
 flowchart TD
-    Browser["Navegador / Cliente HTTP"] --> Proxy["src/proxy.ts (Sesión, Roles, CSRF)"]
+    Browser["Browser / HTTP Client"] --> Proxy["src/proxy.ts (Session, Roles, CSRF)"]
 
     Proxy --> Pages["App Router Pages (src/app/)"]
     Proxy --> ApiRoutes["REST API Route Handlers (src/app/api/)"]
 
     Pages --> ApiRoutes
-    ApiRoutes --> Validation["Validación Zod (src/model/)"]
+    ApiRoutes --> Validation["Zod Validation (src/model/)"]
     ApiRoutes --> AuthHelper["requireRole() (src/utils/auth.ts)"]
-    Validation --> PrismaClient["Prisma Client único (src/utils/prisma.ts)"]
+    Validation --> PrismaClient["Singleton Prisma Client (src/utils/prisma.ts)"]
     AuthHelper --> PrismaClient
     PrismaClient --> SQLite[("SQLite (prisma/dev.db)")]
 
-    subgraph Protocols["Módulos de Integración (Christopher)"]
+    subgraph Protocols["Integration Modules (Christopher)"]
         WS["WebSocket (Socket.IO)"]
         GRPC["gRPC (@grpc/grpc-js)"]
         SOAP["SOAP (soap)"]
@@ -26,65 +26,65 @@ flowchart TD
         WH["Webhooks (/api/webhooks)"]
     end
 
-    Browser -. "Tiempo real / APIs externas" .-> Protocols
-    Protocols -. "Datos compartidos" .-> PrismaClient
+    Browser -. "Real-time / External APIs" .-> Protocols
+    Protocols -. "Shared data layer" .-> PrismaClient
 ```
 
-### Flujo de una petición
+### Request Flow
 
-1. **Navegador / Cliente HTTP**: envía peticiones hacia páginas de Next.js o endpoints `/api/*` adjuntando la cookie `httpOnly` `stockfacil_session`.
-2. **`src/proxy.ts`**: se ejecuta antes de cada ruta (equivalente a `middleware.ts` en Next.js 16). Valida el encabezado `Origin` contra CSRF en métodos de escritura, verifica la firma HMAC-SHA256 de la cookie de sesión, redirige usuarios anónimos a `/login` (o devuelve `401` en `/api/*`) y bloquea escritura de `EMPLOYEE` en `/api/products`, `/api/categories` y `/api/users` con `403`.
-3. **Páginas App Router y Route Handlers**: las vistas renderizan la interfaz y los handlers en `src/app/api/` aplican defensa en profundidad con `requireRole()`, validan entradas con esquemas Zod de `src/model/` y manejan errores con `try/catch` sin filtrar detalles internos.
-4. **Acceso a datos**: todas las operaciones usan exclusivamente la instancia singleton `prisma` de `src/utils/prisma.ts`, conectada a `prisma/dev.db` (SQLite).
-5. **Módulos de integración (Christopher)**: capa dedicada para protocolos adicionales (WebSocket, gRPC, SOAP, GraphQL y Webhooks).
-
----
-
-## Estructura de carpetas de `src/`
-
-| Ruta | Qué contiene | Responsable |
-| --- | --- | --- |
-| `src/proxy.ts` | Protección global de rutas, validación de sesión, roles y CSRF (SEG-03, SEG-07) | Daniel |
-| `src/app/` | Páginas de Next.js App Router (`layout.tsx`, `page.tsx`, `login/page.tsx`) y estilos globales | Daniel / Karina |
-| `src/app/api/auth/` | Endpoints de autenticación (`login`, `logout`, `me`) | Daniel |
-| `src/app/api/products/` | CRUD de productos, búsqueda, filtros y paginación (RF-05) | Ney |
-| `src/app/api/categories/` | CRUD de categorías con protección `409` ante productos asociados | Ney |
-| `src/app/api/movements/` | Historial y registro transaccional de movimientos (`IN`, `OUT`, `ADJUSTMENT`) | Ney |
-| `src/app/api/dashboard/` | Métricas en vivo del inventario para el panel principal (RF-06) | Ney |
-| `src/model/` | Esquemas Zod compartidos (`product.ts`, `category.ts`, `movement.ts`) reutilizados en backend y formularios | Ney / Juan |
-| `src/utils/` | Utilidades compartidas: `prisma.ts` (cliente único), `auth.ts` (`requireRole`, `getSession`), `session.ts` (tokens HMAC-SHA256) | Daniel |
-| `src/components/` | Componentes reutilizables de interfaz (ej. `LogoutButton.tsx`, formularios y tablas) | Karina / Juan / Daniel |
-| `src/modules/` | Módulos de protocolos e integraciones (WebSocket, gRPC, SOAP, GraphQL, Webhooks) | Christopher |
-| `src/api/` | Clientes o adaptadores de consumo de API en frontend | Karina / Juan |
-| `src/hook/` | Custom hooks de React (estado, consultas TanStack Query) | Karina / Juan |
-| `src/config/` | Constantes y configuración compartida de la aplicación | Equipo |
-| `src/styles/` | Hojas de estilo auxiliares y temas | Karina |
-| `src/asset/` | Recursos estáticos internos (imágenes, íconos) | Karina |
-| `src/test/` | Utilidades y pruebas automatizadas | Equipo |
-| `src/storybook/` | Configuración e historias de componentes UI | Karina / Juan |
-| `src/pages/` | Reservado para compatibilidad heredada si algún módulo lo requiere | Equipo |
-| `src/generated/prisma/` | Cliente Prisma generado automáticamente (`npx prisma generate`, ignorado en Git) | Generado |
+1. **Browser / HTTP Client**: sends requests to Next.js pages or `/api/*` endpoints carrying the `httpOnly` `stockfacil_session` cookie.
+2. **`src/proxy.ts`**: runs before every matched request (Next.js 16 replacement for `middleware.ts`). Validates the `Origin` header against CSRF on unsafe HTTP methods, verifies the HMAC-SHA256 session cookie signature, redirects anonymous users to `/login` (or returns `401` on `/api/*`), and blocks `EMPLOYEE` write requests on `/api/products`, `/api/categories`, and `/api/users` with `403`.
+3. **App Router Pages & Route Handlers**: pages render the UI while handlers under `src/app/api/` apply defense-in-depth with `requireRole()`, validate payloads using shared Zod schemas from `src/model/`, and catch unexpected failures with `try/catch` without leaking internal details.
+4. **Data Access**: all database operations go exclusively through the singleton `prisma` instance in `src/utils/prisma.ts`, connected to `prisma/dev.db` (SQLite).
+5. **Integration Modules (Christopher)**: dedicated layer for additional protocols (WebSocket, gRPC, SOAP, GraphQL, and Webhooks).
 
 ---
 
-## Tecnologías utilizadas
+## Directory Structure of `src/`
 
-| Tecnología | Versión | Propósito en el proyecto |
+| Path | Contents | Owner |
 | --- | --- | --- |
-| **Next.js (App Router + Turbopack)** | `16.5.0` | Framework full-stack para vistas React, Route Handlers REST y `src/proxy.ts` |
-| **React** | `19.3.1` | Construcción de la interfaz de usuario basada en componentes |
-| **TypeScript** | `5` | Tipado estático extremo a extremo en frontend, backend y modelos |
-| **Prisma ORM + SQLite** | `6.19.3` | Modelado de datos, migraciones, consultas parametrizadas y transacciones |
-| **Zod** | `4.6.7` | Validación de esquemas en servidor (SEG-01) y reutilización en formularios cliente |
-| **bcryptjs** | `3.0.3` | Hashing seguro de contraseñas de usuarios (SEG-02) |
-| **Web Crypto API (HMAC-SHA256)** | Nativo | Firma y verificación de cookies de sesión tanto en Route Handlers como en `proxy.ts` |
-| **Tailwind CSS** | `4.3.3` | Estilos utilitarios rápidos y consistentes |
-| **Chakra UI / MUI** | `3.38.0` / `9.6.0` | Librerías de componentes UI accesibles |
-| **TanStack Query** | `5.108.4` | Gestión de caché, paginación y sincronización de peticiones al API |
-| **Zustand** | `5.1.0` | Manejo de estado global ligero en cliente |
-| **React Hook Form / Formik** | `7.92.0` / `2.4.9` | Manejo de formularios integrados con esquemas de validación |
-| **Socket.IO** | `4.8.4` | Comunicación en tiempo real mediante WebSockets |
-| **GraphQL Yoga + GraphQL** | `6.1.1` / `17.1.0` | Servidor GraphQL para consultas flexibles |
-| **gRPC (`@grpc/grpc-js`)** | `1.14.7` | Comunicación RPC de alto rendimiento |
-| **SOAP (`soap`)** | `1.14.2` | Integración con servicios basados en protocolo SOAP/XML |
-| **ESLint** | `10` | Análisis estático de código y cumplimiento de buenas prácticas |
+| `src/proxy.ts` | Global route protection, session verification, role rules, and CSRF guard (SEG-03, SEG-07) | Daniel |
+| `src/app/` | Next.js App Router pages (`layout.tsx`, `page.tsx`, `login/page.tsx`) and global styles | Daniel / Karina |
+| `src/app/api/auth/` | Authentication endpoints (`login`, `logout`, `me`) | Daniel |
+| `src/app/api/products/` | Products CRUD, search, filters, and pagination (RF-05) | Ney |
+| `src/app/api/categories/` | Categories CRUD with `409` conflict guard when products exist | Ney |
+| `src/app/api/movements/` | Movement history and transactional stock updates (`IN`, `OUT`, `ADJUSTMENT`) | Ney |
+| `src/app/api/dashboard/` | Live inventory metrics for the main dashboard (RF-06) | Ney |
+| `src/model/` | Shared Zod schemas (`product.ts`, `category.ts`, `movement.ts`) reused by backend handlers and frontend forms | Ney / Juan |
+| `src/utils/` | Shared utilities: `prisma.ts` (singleton client), `auth.ts` (`requireRole`, `getSession`), `session.ts` (HMAC-SHA256 tokens) | Daniel |
+| `src/components/` | Reusable UI components (e.g., `LogoutButton.tsx`, forms, and tables) | Karina / Juan / Daniel |
+| `src/modules/` | Protocol and integration modules (WebSocket, gRPC, SOAP, GraphQL, Webhooks) | Christopher |
+| `src/api/` | Frontend API client wrappers and adapters | Karina / Juan |
+| `src/hook/` | Custom React hooks (state, TanStack Query hooks) | Karina / Juan |
+| `src/config/` | Shared application configuration and constants | Team |
+| `src/styles/` | Auxiliary stylesheets and theme definitions | Karina |
+| `src/asset/` | Internal static assets (images, icons) | Karina |
+| `src/test/` | Test utilities and automated test suites | Team |
+| `src/storybook/` | UI component Storybook configuration and stories | Karina / Juan |
+| `src/pages/` | Reserved for legacy compatibility if needed by a module | Team |
+| `src/generated/prisma/` | Auto-generated Prisma Client (`npx prisma generate`, gitignored) | Generated |
+
+---
+
+## Technologies Used
+
+| Technology | Version | Purpose in the Project |
+| --- | --- | --- |
+| **Next.js (App Router + Turbopack)** | `16.5.0` | Full-stack framework for React views, REST Route Handlers, and `src/proxy.ts` |
+| **React** | `19.3.1` | Component-based user interface rendering |
+| **TypeScript** | `5` | End-to-end static typing across frontend, backend, and data models |
+| **Prisma ORM + SQLite** | `6.19.3` | Data modeling, migrations, parameterized queries, and atomic transactions |
+| **Zod** | `4.6.7` | Server-side schema validation (SEG-01) and client-side form reuse |
+| **bcryptjs** | `3.0.3` | Secure password hashing for user accounts (SEG-02) |
+| **Web Crypto API (HMAC-SHA256)** | Native | Signing and verifying session cookies in both Route Handlers and `proxy.ts` |
+| **Tailwind CSS** | `4.3.3` | Fast, consistent utility-first styling |
+| **Chakra UI / MUI** | `3.38.0` / `9.6.0` | Accessible UI component libraries |
+| **TanStack Query** | `5.108.4` | Server-state caching, pagination, and API synchronization |
+| **Zustand** | `5.1.0` | Lightweight global client state management |
+| **React Hook Form / Formik** | `7.92.0` / `2.4.9` | Form state management integrated with validation schemas |
+| **Socket.IO** | `4.8.4` | Real-time bidirectional communication via WebSockets |
+| **GraphQL Yoga + GraphQL** | `6.1.1` / `17.1.0` | GraphQL server for flexible data queries |
+| **gRPC (`@grpc/grpc-js`)** | `1.14.7` | High-performance RPC communication |
+| **SOAP (`soap`)** | `1.14.2` | Integration with SOAP/XML-based services |
+| **ESLint** | `10` | Static code analysis and code quality enforcement |

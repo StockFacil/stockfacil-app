@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7d4e2c1-9b3f-4c8e-8a12-5f6e7d8c9b0a",
     "name": "StockFacil Backend REST API",
-    "description": "Colección de pruebas funcionales y de seguridad (OWASP) para el backend REST de StockFacil.",
+    "description": "Functional and OWASP security test collection for the StockFacil REST API backend.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

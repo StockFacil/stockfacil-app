@@ -1,74 +1,74 @@
-# Pruebas del Backend (CRUD + API REST)
+# Backend Test Report (CRUD + REST API + OWASP Security)
 
-Responsable: Ney  
-Rama: `feature/backend-crud`
+Owner: Ney  
+Branches: `feature/backend-crud`, `docs/architecture-and-security`
 
-Pruebas ejecutadas contra el servidor local de Next.js 16 sobre la base de datos SQLite sembrada con `npx prisma db seed` (2 usuarios: `ADMIN` y `EMPLOYEE`, 4 categorías y 15 productos).
+Tests executed against the local Next.js 16 server using the SQLite database seeded with `npx prisma db seed` (2 users: `ADMIN` and `EMPLOYEE`, 4 categories, and 15 products).
 
-## Autenticación y permisos (SEG-03 / RF-01 / RF-02)
+## Authentication & Permissions (SEG-03 / RF-01 / RF-02)
 
-| Caso | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- |
-| `GET /api/products` sin sesión | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | Ninguna |
-| `GET /api/categories` sin sesión | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | Ninguna |
-| `GET /api/movements` sin sesión | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | Ninguna |
-| `GET /api/dashboard` sin sesión | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | Ninguna |
-| `GET /api/products` como `EMPLOYEE` | `200` con listado paginado de productos | `200` (`total: 15`) | Ninguna |
-| `POST /api/products` como `EMPLOYEE` | `403` sin permisos | `403` `{ "error": "You do not have permission to perform this action" }` | Ninguna |
-| `DELETE /api/products/1` como `EMPLOYEE` | `403` sin permisos | `403` `{ "error": "You do not have permission to perform this action" }` | Ninguna |
-| `POST /api/categories` como `EMPLOYEE` | `403` sin permisos | `403` `{ "error": "You do not have permission to perform this action" }` | Ninguna |
+| `GET /api/products` without session | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | None |
+| `GET /api/categories` without session | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | None |
+| `GET /api/movements` without session | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | None |
+| `GET /api/dashboard` without session | `401` `{ "error": "Authentication required" }` | `401` `{ "error": "Authentication required" }` | None |
+| `GET /api/products` as `EMPLOYEE` | `200` with paginated product list | `200` (`total: 15`) | None |
+| `POST /api/products` as `EMPLOYEE` | `403` permission denied | `403` `{ "error": "You do not have permission to perform this action" }` | None |
+| `DELETE /api/products/1` as `EMPLOYEE` | `403` permission denied | `403` `{ "error": "You do not have permission to perform this action" }` | None |
+| `POST /api/categories` as `EMPLOYEE` | `403` permission denied | `403` `{ "error": "You do not have permission to perform this action" }` | None |
 
-## Productos y búsqueda (CRUD + RF-05)
+## Products & Search (CRUD + RF-05)
 
-| Caso | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- |
-| `GET /api/products?search=water&page=1&limit=5` | `200` con `{ data, total, page, totalPages }` filtrando por nombre/SKU | `200` (`total: 1`, `page: 1`, `totalPages: 1`) | Ninguna |
-| `GET /api/products?lowStock=true` | `200` solo productos con `stock < minStock` | `200` (`total: 4`, todos con `stock < minStock`) | Ninguna |
-| `GET /api/products?categoryId=1&page=1&limit=2` | `200` filtrado por categoría y paginado | `200` (`data.length: 2`, `total: 4`, `totalPages: 2`) | Ninguna |
-| `POST /api/products` como `ADMIN` con precio negativo (`-5`) | `400` mensaje de validación Zod | `400` `{ "error": "Price must be greater than 0" }` | Ninguna |
-| `POST /api/products` como `ADMIN` con datos válidos | `201` producto creado con su categoría | `201` producto creado (`id: 16`) | Ninguna |
-| `POST /api/products` con SKU duplicado (`TST-001`) | `409` error controlado sin filtrar detalles de Prisma | `409` `{ "error": "A product with this SKU already exists" }` | Ninguna |
-| `GET /api/products/abc` (ID no numérico) | `400` ID inválido | `400` `{ "error": "Invalid product ID" }` | Ninguna |
-| `GET /api/products/999999` (inexistente) | `404` producto no encontrado | `404` `{ "error": "Product not found" }` | Ninguna |
-| `GET /api/products/:id` existente | `200` detalle del producto | `200` (`sku: "TST-001"`) | Ninguna |
-| `PUT /api/products/:id` como `ADMIN` | `200` producto actualizado | `200` (`name: "Test Product Updated"`) | Ninguna |
-| `DELETE /api/products/:id` como `ADMIN` | `200` producto eliminado | `200` `{ "data": { "id": 16 } }` | Ninguna |
+| `GET /api/products?search=water&page=1&limit=5` | `200` with `{ data, total, page, totalPages }` filtered by name/SKU | `200` (`total: 1`, `page: 1`, `totalPages: 1`) | None |
+| `GET /api/products?lowStock=true` | `200` returning only products where `stock < minStock` | `200` (`total: 4`, all with `stock < minStock`) | None |
+| `GET /api/products?categoryId=1&page=1&limit=2` | `200` filtered by category and paginated | `200` (`data.length: 2`, `total: 4`, `totalPages: 2`) | None |
+| `POST /api/products` as `ADMIN` with negative price (`-5`) | `400` Zod validation error message | `400` `{ "error": "Price must be greater than 0" }` | None |
+| `POST /api/products` as `ADMIN` with valid payload | `201` created product with its category | `201` product created (`id: 16`) | None |
+| `POST /api/products` with duplicate SKU (`TST-001`) | `409` controlled error without leaking Prisma details | `409` `{ "error": "A product with this SKU already exists" }` | None |
+| `GET /api/products/abc` (non-numeric ID) | `400` invalid ID | `400` `{ "error": "Invalid product ID" }` | None |
+| `GET /api/products/999999` (non-existent) | `404` product not found | `404` `{ "error": "Product not found" }` | None |
+| `GET /api/products/:id` existing | `200` product details | `200` (`sku: "TST-001"`) | None |
+| `PUT /api/products/:id` as `ADMIN` | `200` updated product | `200` (`name: "Test Product Updated"`) | None |
+| `DELETE /api/products/:id` as `ADMIN` | `200` deleted product | `200` `{ "data": { "id": 16 } }` | None |
 
-## Categorías (CRUD)
+## Categories (CRUD)
 
-| Caso | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- |
-| `GET /api/categories` con sesión | `200` listado de categorías | `200` (4 categorías sembradas) | Ninguna |
-| `DELETE /api/categories/1` (con productos asociados) | `409` mensaje claro indicando que tiene productos | `409` `{ "error": "Cannot delete a category that has associated products" }` | Ninguna |
-| `POST /api/categories` como `ADMIN` con datos válidos | `201` categoría creada | `201` (`id: 5`) | Ninguna |
-| `POST /api/categories` con nombre duplicado | `409` categoría duplicada | `409` `{ "error": "A category with this name already exists" }` | Ninguna |
-| `PUT /api/categories/:id` como `ADMIN` | `200` categoría actualizada | `200` (`name: "Test Category Renamed"`) | Ninguna |
-| `DELETE /api/categories/:id` sin productos | `200` categoría eliminada | `200` `{ "data": { "id": 5 } }` | Ninguna |
+| `GET /api/categories` with session | `200` list of categories | `200` (4 seeded categories) | None |
+| `DELETE /api/categories/1` (with associated products) | `409` clear message indicating products exist | `409` `{ "error": "Cannot delete a category that has associated products" }` | None |
+| `POST /api/categories` as `ADMIN` with valid payload | `201` created category | `201` (`id: 5`) | None |
+| `POST /api/categories` with duplicate name | `409` duplicate category error | `409` `{ "error": "A category with this name already exists" }` | None |
+| `PUT /api/categories/:id` as `ADMIN` | `200` updated category | `200` (`name: "Test Category Renamed"`) | None |
+| `DELETE /api/categories/:id` without products | `200` deleted category | `200` `{ "data": { "id": 5 } }` | None |
 
-## Movimientos de inventario (`prisma.$transaction`)
+## Inventory Movements (`prisma.$transaction`)
 
-| Caso | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- |
-| `POST /api/movements` `IN` (+5) como `EMPLOYEE` enviando `userId: 9999` en el body | `201`, stock pasa de 10 a 15 y `userId` se toma de la sesión (`2`), ignorando el body | `201` (`stock: 15`, `userId: 2`) | Ninguna |
-| `POST /api/movements` `OUT` (-100) superando el stock disponible | `400` impide stock negativo y no modifica el producto | `400` `{ "error": "Insufficient stock (available: 15)" }` | Ninguna |
-| `POST /api/movements` `OUT` (-3) válido | `201`, stock pasa de 15 a 12 | `201` (`stock: 12`) | Ninguna |
-| `POST /api/movements` `ADJUSTMENT` (7) válido | `201`, stock se fija exactamente en 7 | `201` (`stock: 7`) | Ninguna |
-| `GET /api/movements?productId=:id` | `200` historial de movimientos del producto | `200` (`total: 3`) | Ninguna |
+| `POST /api/movements` `IN` (+5) as `EMPLOYEE` sending `userId: 9999` in body | `201`, stock increases from 10 to 15 and `userId` is taken from session (`2`), ignoring body | `201` (`stock: 15`, `userId: 2`) | None |
+| `POST /api/movements` `OUT` (-100) exceeding available stock | `400` prevents negative stock and leaves product unchanged | `400` `{ "error": "Insufficient stock (available: 15)" }` | None |
+| `POST /api/movements` `OUT` (-3) valid | `201`, stock decreases from 15 to 12 | `201` (`stock: 12`) | None |
+| `POST /api/movements` `ADJUSTMENT` (7) valid | `201`, stock is set to exactly 7 | `201` (`stock: 7`) | None |
+| `GET /api/movements?productId=:id` | `200` movement history for the product | `200` (`total: 3`) | None |
 
 ## Dashboard (RF-06)
 
-| Caso | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- |
-| `GET /api/dashboard` con sesión | `200` con `totalProducts`, `lowStockCount`, `lowStockProducts`, `inventoryValue` y `todayMovementsCount` sin caché | `200` (`totalProducts: 16`, `lowStockCount: 4`, `inventoryValue: 554.3`, `todayMovementsCount: 3`) | Ninguna |
+| `GET /api/dashboard` with session | `200` with `totalProducts`, `lowStockCount`, `lowStockProducts`, `inventoryValue`, and `todayMovementsCount` (uncached) | `200` (`totalProducts: 16`, `lowStockCount: 4`, `inventoryValue: 554.3`, `todayMovementsCount: 3`) | None |
 
-## Pruebas de seguridad del backend (evidencia matriz OWASP)
+## Backend Security Tests (OWASP Matrix Evidence)
 
-| Caso | Control | Resultado esperado | Resultado obtenido | Corrección |
+| Case | Control | Expected Result | Observed Result | Fix |
 | --- | --- | --- | --- | --- |
-| `GET /api/products?search=' OR 1=1 --` con sesión | SEG-04 (Inyección) | `200` con 0 resultados y sin error SQL | `200` `{"data":[],"total":0,"page":1,"totalPages":0}` | Ninguna |
-| `POST /api/products` con encabezado `Origin: http://evil.com` | SEG-07 (CSRF) | `403` `"Cross-site request blocked"` | `403` `{"error":"Cross-site request blocked"}` | Ninguna |
-| `POST /api/auth/login` con contraseña incorrecta (`admin@stockfacil.com`) y con email inexistente (`nobody@stockfacil.com`) | SEG-02 (Autenticación) | Ambos responden `401` con el mismo mensaje sin revelar qué correos existen | Ambos respondieron `401` `{"error":"Invalid email or password"}` | Ninguna |
-| `POST /api/auth/login` con email inválido (`not-an-email`) y con cuerpo vacío | SEG-01 (Validación) | `400` rechazando la entrada | Email inválido: `400` `{"error":"Please enter a valid email and password"}`; cuerpo vacío: `400` `{"error":"Invalid request body"}` | Ninguna |
-| Abrir `/` sin sesión y abrir `/admin` con sesión `EMPLOYEE` | SEG-03 (Autorización) | `/` sin sesión redirige a `/login`; `/admin` como empleado redirige a `/?denied=1` | `GET /` sin sesión: `307` `Location: /login?from=%2F`; `GET /admin` como `EMPLOYEE`: `307` `Location: /?denied=1` | Ninguna |
-| Revisión de respuestas de error (SKU duplicado `409`, producto inexistente `404`, categoría con productos `409`, CSRF `403`, login `400`/`401`) | SEG-06 (Manejo de errores) | Ninguna respuesta muestra errores de Prisma, SQL ni rutas internas del servidor | Verificado (`409` `"A product with this SKU already exists"`, `404` `"Product not found"`, `409` `"Cannot delete a category that has associated products"`); 0 filtraciones de Prisma/stack/rutas | Ninguna |
-| `POST /api/auth/logout` seguido de `GET /api/auth/me` | SEG-02 (Cierre de sesión) | `logout` limpia la cookie (`Max-Age=0`) y `GET /api/auth/me` responde `401` | `POST /api/auth/logout`: `200` (`Set-Cookie: stockfacil_session=; Max-Age=0; HttpOnly; SameSite=strict`); `GET /api/auth/me`: `401` `{"error":"Authentication required"}` | Ninguna |
+| `GET /api/products?search=' OR 1=1 --` with session | SEG-04 (Injection) | `200` with 0 results and no SQL error | `200` `{"data":[],"total":0,"page":1,"totalPages":0}` | None |
+| `POST /api/products` with header `Origin: http://evil.com` | SEG-07 (CSRF) | `403` `"Cross-site request blocked"` | `403` `{"error":"Cross-site request blocked"}` | None |
+| `POST /api/auth/login` with wrong password (`admin@stockfacil.com`) and with non-existent email (`nobody@stockfacil.com`) | SEG-02 (Authentication) | Both return `401` with the exact same message without revealing existing emails | Both returned `401` `{"error":"Invalid email or password"}` | None |
+| `POST /api/auth/login` with invalid email (`not-an-email`) and with empty body | SEG-01 (Input Validation) | `400` rejecting invalid input | Invalid email: `400` `{"error":"Please enter a valid email and password"}`; empty body: `400` `{"error":"Invalid request body"}` | None |
+| Open `/` without session and open `/admin` with `EMPLOYEE` session | SEG-03 (Authorization) | `/` without session redirects to `/login`; `/admin` as employee redirects to `/?denied=1` | `GET /` unauthenticated: `307` `Location: /login?from=%2F`; `GET /admin` as `EMPLOYEE`: `307` `Location: /?denied=1` | None |
+| Inspect error responses (duplicate SKU `409`, missing product `404`, category with products `409`, CSRF `403`, login `400`/`401`) | SEG-06 (Error Handling) | No response exposes Prisma text, SQL statements, stack traces, or internal server paths | Verified (`409` `"A product with this SKU already exists"`, `404` `"Product not found"`, `409` `"Cannot delete a category that has associated products"`); 0 Prisma/stack/path leaks | None |
+| `POST /api/auth/logout` followed by `GET /api/auth/me` | SEG-02 (Session Termination) | `logout` clears the cookie (`Max-Age=0`) and `GET /api/auth/me` returns `401` | `POST /api/auth/logout`: `200` (`Set-Cookie: stockfacil_session=; Max-Age=0; HttpOnly; SameSite=strict`); `GET /api/auth/me`: `401` `{"error":"Authentication required"}` | None |

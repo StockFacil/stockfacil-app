@@ -1,15 +1,15 @@
-# Modelo de Datos
+# Data Model
 
-Responsable: Ney  
-Fuente de verdad: `prisma/schema.prisma`
+Owner: Ney  
+Source of truth: `prisma/schema.prisma`
 
-## Diagrama Entidad-Relación
+## Entity-Relationship Diagram
 
 ```mermaid
 erDiagram
-    CATEGORY ||--o{ PRODUCT : "contiene"
-    PRODUCT ||--o{ MOVEMENT : "registra"
-    USER ||--o{ MOVEMENT : "realiza"
+    CATEGORY ||--o{ PRODUCT : "contains"
+    PRODUCT ||--o{ MOVEMENT : "records"
+    USER ||--o{ MOVEMENT : "performs"
 
     USER {
         Int id PK
@@ -51,87 +51,87 @@ erDiagram
     }
 ```
 
-### Relaciones principales
+### Key Relationships
 
-- **1 Categoría → N Productos**: cada producto pertenece obligatoriamente a una categoría (`Product.categoryId` referencia a `Category.id`).
-- **1 Producto → N Movimientos**: un producto acumula múltiples movimientos de entrada, salida o ajuste (`Movement.productId` referencia a `Product.id`).
-- **1 Usuario → N Movimientos**: cada movimiento queda auditado con el usuario autenticado que lo registró (`Movement.userId` referencia a `User.id`).
+- **1 Category → N Products**: every product belongs to a category (`Product.categoryId` references `Category.id`).
+- **1 Product → N Movements**: a product accumulates multiple stock-in, stock-out, and adjustment movements (`Movement.productId` references `Product.id`).
+- **1 User → N Movements**: every movement is audited with the authenticated user who registered it (`Movement.userId` references `User.id`).
 
-### Enumeraciones
+### Enumerations
 
-- **`Role`**: `ADMIN` (acceso total, incluido CRUD de productos y categorías) y `EMPLOYEE` (lectura y registro de movimientos).
-- **`MovementType`**: `IN` (entrada que suma stock), `OUT` (salida que resta stock) y `ADJUSTMENT` (ajuste directo que fija el stock).
+- **`Role`**: `ADMIN` (full access, including product and category CRUD) and `EMPLOYEE` (read access and stock movement registration).
+- **`MovementType`**: `IN` (adds to stock), `OUT` (subtracts from stock), and `ADJUSTMENT` (sets stock directly to an exact value).
 
 ---
 
-## Diccionario de entidades
+## Entity Dictionary
 
 ### `User`
 
-| Campo | Tipo | Restricciones | Para qué sirve |
+| Field | Type | Constraints | Purpose |
 | --- | --- | --- | --- |
-| `id` | `Int` | `@id`, `@default(autoincrement())` | Identificador único del usuario |
-| `name` | `String` | Obligatorio | Nombre visible del usuario en la aplicación y en auditoría |
-| `email` | `String` | `@unique`, obligatorio | Correo electrónico usado para iniciar sesión |
-| `passwordHash` | `String` | Obligatorio | Contraseña encriptada con `bcryptjs` (nunca se almacena en texto plano) |
-| `role` | `Role` | `@default(EMPLOYEE)` | Rol para control de acceso (`ADMIN` o `EMPLOYEE`) |
-| `createdAt` | `DateTime` | `@default(now())` | Fecha y hora de creación de la cuenta |
-| `movements` | `Movement[]` | Relación inversa | Historial de movimientos registrados por el usuario |
+| `id` | `Int` | `@id`, `@default(autoincrement())` | Unique user identifier |
+| `name` | `String` | Required | Display name shown in the UI and audit records |
+| `email` | `String` | `@unique`, required | Email address used to sign in |
+| `passwordHash` | `String` | Required | Password hashed with `bcryptjs` (never stored in plain text) |
+| `role` | `Role` | `@default(EMPLOYEE)` | Role for access control (`ADMIN` or `EMPLOYEE`) |
+| `createdAt` | `DateTime` | `@default(now())` | Account creation timestamp |
+| `movements` | `Movement[]` | Inverse relation | History of stock movements registered by this user |
 
 ### `Category`
 
-| Campo | Tipo | Restricciones | Para qué sirve |
+| Field | Type | Constraints | Purpose |
 | --- | --- | --- | --- |
-| `id` | `Int` | `@id`, `@default(autoincrement())` | Identificador único de la categoría |
-| `name` | `String` | `@unique`, obligatorio | Nombre único de la categoría |
-| `description` | `String?` | Opcional (`null`) | Descripción breve del tipo de productos que agrupa |
-| `createdAt` | `DateTime` | `@default(now())` | Fecha y hora de creación de la categoría |
-| `products` | `Product[]` | Relación inversa | Lista de productos asociados a la categoría |
+| `id` | `Int` | `@id`, `@default(autoincrement())` | Unique category identifier |
+| `name` | `String` | `@unique`, required | Unique category name |
+| `description` | `String?` | Optional (`null`) | Brief description of the products grouped in this category |
+| `createdAt` | `DateTime` | `@default(now())` | Category creation timestamp |
+| `products` | `Product[]` | Inverse relation | Products assigned to this category |
 
 ### `Product`
 
-| Campo | Tipo | Restricciones | Para qué sirve |
+| Field | Type | Constraints | Purpose |
 | --- | --- | --- | --- |
-| `id` | `Int` | `@id`, `@default(autoincrement())` | Identificador único del producto |
-| `sku` | `String` | `@unique`, obligatorio | Código SKU único para identificar el artículo en inventario |
-| `name` | `String` | Obligatorio | Nombre comercial del producto |
-| `description` | `String?` | Opcional (`null`) | Detalle adicional del producto |
-| `price` | `Float` | Obligatorio (`> 0` en validación Zod) | Precio unitario usado para calcular el valor del inventario |
-| `stock` | `Int` | `@default(0)` | Existencia actual disponible en inventario |
-| `minStock` | `Int` | `@default(5)` | Umbral mínimo para generar alertas de stock bajo (`stock < minStock`) |
-| `categoryId` | `Int` | FK a `Category.id`, `@@index([categoryId])` | Categoría a la que pertenece el producto (indexada para filtrar rápido) |
-| `createdAt` | `DateTime` | `@default(now())` | Fecha y hora de alta del producto |
-| `updatedAt` | `DateTime` | `@updatedAt` | Fecha y hora de la última modificación |
-| `movements` | `Movement[]` | Relación inversa | Historial de entradas, salidas y ajustes del producto |
+| `id` | `Int` | `@id`, `@default(autoincrement())` | Unique product identifier |
+| `sku` | `String` | `@unique`, required | Unique SKU code used to identify the item in inventory |
+| `name` | `String` | Required | Commercial product name |
+| `description` | `String?` | Optional (`null`) | Additional product details |
+| `price` | `Float` | Required (`> 0` in Zod validation) | Unit price used to calculate total inventory value |
+| `stock` | `Int` | `@default(0)` | Current quantity available in inventory |
+| `minStock` | `Int` | `@default(5)` | Minimum threshold used to trigger low-stock alerts (`stock < minStock`) |
+| `categoryId` | `Int` | FK to `Category.id`, `@@index([categoryId])` | Category this product belongs to (indexed for fast filtering) |
+| `createdAt` | `DateTime` | `@default(now())` | Product creation timestamp |
+| `updatedAt` | `DateTime` | `@updatedAt` | Last modification timestamp |
+| `movements` | `Movement[]` | Inverse relation | History of incoming, outgoing, and adjustment movements |
 
 ### `Movement`
 
-| Campo | Tipo | Restricciones | Para qué sirve |
+| Field | Type | Constraints | Purpose |
 | --- | --- | --- | --- |
-| `id` | `Int` | `@id`, `@default(autoincrement())` | Identificador único del movimiento |
-| `type` | `MovementType` | Obligatorio (`IN`, `OUT`, `ADJUSTMENT`) | Tipo de operación aplicada al stock |
-| `quantity` | `Int` | Obligatorio (`> 0` en `IN`/`OUT`, `>= 0` en `ADJUSTMENT`) | Cantidad sumada, restada o valor final fijado |
-| `reason` | `String?` | Opcional (`null`) | Motivo o nota del movimiento (ej. compra, venta, conteo físico) |
-| `productId` | `Int` | FK a `Product.id` (`onDelete: Cascade`), `@@index([productId])` | Producto afectado por el movimiento |
-| `userId` | `Int` | FK a `User.id` | Usuario autenticado que registró el movimiento (tomado de la sesión) |
-| `createdAt` | `DateTime` | `@default(now())` | Fecha y hora exacta del movimiento (usada en métricas diarias del dashboard) |
+| `id` | `Int` | `@id`, `@default(autoincrement())` | Unique movement identifier |
+| `type` | `MovementType` | Required (`IN`, `OUT`, `ADJUSTMENT`) | Type of stock operation applied |
+| `quantity` | `Int` | Required (`> 0` for `IN`/`OUT`, `>= 0` for `ADJUSTMENT`) | Quantity added, subtracted, or exact target stock level |
+| `reason` | `String?` | Optional (`null`) | Note or reason for the movement (e.g., restock, sale, physical count) |
+| `productId` | `Int` | FK to `Product.id` (`onDelete: Cascade`), `@@index([productId])` | Product affected by the movement |
+| `userId` | `Int` | FK to `User.id` | Authenticated user who registered the movement (taken from the session) |
+| `createdAt` | `DateTime` | `@default(now())` | Exact timestamp of the movement (used for daily dashboard metrics) |
 
 ---
 
-## Decisiones de diseño
+## Design Decisions
 
-1. **¿Por qué SQLite con Prisma 6?**
-   - Prisma 6 (`^6.19.3`) ofrece soporte nativo y estable para SQLite, mientras que Prisma 8 dejó de soportar SQLite.
-   - SQLite almacena toda la base de datos en un único archivo local (`prisma/dev.db`), lo que elimina la necesidad de levantar un servidor externo de base de datos, facilita que todo el equipo ejecute `npx prisma migrate dev` y `npx prisma db seed` en segundos y garantiza un entorno reproducible para pruebas.
-   - Además, Prisma parametriza automáticamente todas las consultas, previniendo inyección SQL (SEG-04).
+1. **Why SQLite with Prisma 6?**
+   - Prisma 6 (`^6.19.3`) provides native, stable SQLite support, whereas Prisma 8 dropped support for SQLite.
+   - SQLite stores the entire database in a single local file (`prisma/dev.db`), eliminating the need to run an external database server and allowing every team member to run `npx prisma migrate dev` and `npx prisma db seed` in seconds with a reproducible setup.
+   - Prisma automatically parameterizes all queries, preventing SQL injection (SEG-04).
 
-2. **¿Por qué el stock se actualiza dentro de una transacción (`prisma.$transaction`)?**
-   - Registrar un movimiento implica tres pasos inseparables: leer el stock actual del producto, validar que una salida (`OUT`) no deje el stock negativo y ejecutar tanto `product.update` como `movement.create`.
-   - Envolver todo en `prisma.$transaction` garantiza **atomicidad**: si cualquier paso falla, se revierte toda la operación y nunca queda un movimiento guardado sin actualizar el stock (ni viceversa).
+2. **Why is stock updated inside a transaction (`prisma.$transaction`)?**
+   - Registering a movement requires three inseparable steps: reading the current product stock, verifying that an outgoing (`OUT`) movement does not produce negative stock, and executing both `product.update` and `movement.create`.
+   - Wrapping all steps in `prisma.$transaction` guarantees **atomicity**: if any step fails, the entire operation is rolled back so a movement is never recorded without updating the product stock (or vice versa).
 
-3. **¿Por qué `onDelete: Cascade` en `Movement`?**
-   - En `Movement.product` se configuró `onDelete: Cascade` para que, cuando un `ADMIN` elimina un producto de prueba o descontinuado, sus movimientos históricos se eliminen automáticamente junto con él y no queden registros huérfanos que rompan la integridad referencial.
+3. **Why `onDelete: Cascade` on `Movement`?**
+   - `Movement.product` uses `onDelete: Cascade` so that when an `ADMIN` deletes a test or discontinued product, its historical movements are deleted automatically and no orphaned records remain to break referential integrity.
 
-4. **¿Por qué se bloquea borrar una categoría que tiene productos?**
-   - A diferencia de los movimientos, los productos son el activo principal del inventario. Borrar en cascada una categoría podría destruir decenas de productos por error.
-   - Por ello, `DELETE /api/categories/:id` verifica `_count.products` y responde `409 Conflict` con un mensaje claro si todavía existen productos asociados, obligando a reasignarlos o eliminarlos antes de borrar la categoría.
+4. **Why is deleting a category with products blocked?**
+   - Unlike movements, products are the core inventory catalog. Cascade-deleting a category could accidentally wipe out dozens of products.
+   - Therefore, `DELETE /api/categories/:id` checks `_count.products` and returns `409 Conflict` with a clear message if associated products still exist, requiring them to be reassigned or deleted first.
