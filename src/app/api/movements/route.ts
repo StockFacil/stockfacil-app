@@ -3,7 +3,7 @@ import { Prisma, type MovementType } from "@/generated/prisma/client";
 import { prisma } from "@/utils/prisma";
 import { requireRole } from "@/utils/auth";
 import { movementSchema, movementTypes } from "@/model/movement";
-import { notifyStockChange } from "@/modules/realtime/notify";
+import { notifyStockUpdated } from "@/modules/realtime/notify";
 
 export async function GET(request: Request) {
   const { error } = await requireRole();
@@ -118,8 +118,37 @@ export async function POST(request: Request) {
       );
     }
 
-    // RF-07: publish the change to the real-time server (WebSocket). Never fails the request.
-    await notifyStockChange(result.movement.product, "movement");
+    // RF-07: publish stock updates and low-stock alerts. Notifications never fail the movement.
+    await notifyStockUpdated(result.movement.product, "movement");
+
+    if (result.movement.product.stock < result.movement.product.minStock) {
+      try {
+        const realtimeUrl = process.env.REALTIME_URL ?? "http://localhost:4001";
+        const realtimeSecret = process.env.REALTIME_SECRET;
+        if (realtimeSecret) {
+          await fetch(`${realtimeUrl}/emit`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-realtime-secret": realtimeSecret,
+            },
+            body: JSON.stringify({
+              event: "stock:low",
+              payload: {
+                productId: result.movement.product.id,
+                sku: result.movement.product.sku,
+                name: result.movement.product.name,
+                stock: result.movement.product.stock,
+                minStock: result.movement.product.minStock,
+              },
+            }),
+            signal: AbortSignal.timeout(1500),
+          });
+        }
+      } catch (realtimeError) {
+        console.error("[realtime] stock:low not delivered:", realtimeError);
+      }
+    }
 
     return NextResponse.json({ data: result.movement }, { status: 201 });
   } catch (err) {
