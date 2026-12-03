@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDashboard } from "@/hook/useDashboard";
+import StockAlertBanner from "@/components/realtime/StockAlertBanner";
 
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -36,8 +37,10 @@ export default function Dashboard() {
         <div className="space-y-8">
             <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Dashboard</h1>
 
-            {/* Space for the real-time low stock alert (WebSocket) - Christopher connects it here */}
-            <div id="realtime-stock-alert" />
+            {/* Real-time low stock alerts (WebSocket, RF-07) */}
+            <div id="realtime-stock-alert">
+                <StockAlertBanner />
+            </div>
 
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {cards.map((card) => (
