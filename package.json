@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "realtime": "tsx src/modules/realtime/server.ts",
+    "grpc:server": "tsx src/modules/grpc/server.ts",
+    "grpc:client": "tsx src/modules/grpc/client.ts",
+    "soap:server": "tsx src/modules/soap/server.ts",
+    "soap:client": "tsx src/modules/soap/client.ts",
+    "webhook:test": "tsx src/modules/webhook/send-test.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  StockFacil SOAP contract (Unit 3: SOAP).
+  Operation: GetProductPrice(sku) -> found, sku, name, price, currency
+  Style: document/literal over HTTP (SOAP 1.1).
+-->
+<definitions name="InventoryService"
+             targetNamespace="http://stockfacil.local/inventory"
+             xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://stockfacil.local/inventory"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <!-- 1. types: the XML elements exchanged, defined with XML Schema -->
+  <types>
+    <xsd:schema targetNamespace="http://stockfacil.local/inventory" elementFormDefault="qualified">
+      <xsd:element name="GetProductPriceRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="sku" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="GetProductPriceResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="found" type="xsd:boolean"/>
+            <xsd:element name="sku" type="xsd:string"/>
+            <xsd:element name="name" type="xsd:string"/>
+            <xsd:element name="price" type="xsd:decimal"/>
+            <xsd:element name="currency" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
+  <!-- 2. messages: the input and output of the operation -->
+  <message name="GetProductPriceInput">
+    <part name="parameters" element="tns:GetProductPriceRequest"/>
+  </message>
+  <message name="GetProductPriceOutput">
+    <part name="parameters" element="tns:GetProductPriceResponse"/>
+  </message>
+
+  <!-- 3. portType: the abstract interface (which operations exist) -->
+  <portType name="InventoryPortType">
+    <operation name="GetProductPrice">
+      <input message="tns:GetProductPriceInput"/>
+      <output message="tns:GetProductPriceOutput"/>
+    </operation>
+  </portType>
+
+  <!-- 4. binding: how the interface travels (SOAP over HTTP, document/literal) -->
+  <binding name="InventoryBinding" type="tns:InventoryPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetProductPrice">
+      <soap:operation soapAction="http://stockfacil.local/inventory/GetProductPrice"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+  </binding>
+
+  <!-- 5. service: where the endpoint lives -->
+  <service name="InventoryService">
+    <port name="InventoryPort" binding="tns:InventoryBinding">
+      <soap:address location="http://localhost:8001/wsdl"/>
+    </port>
+  </service>
+</definitions>
