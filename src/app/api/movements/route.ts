@@ -3,6 +3,7 @@ import { Prisma, type MovementType } from "@/generated/prisma/client";
 import { prisma } from "@/utils/prisma";
 import { requireRole } from "@/utils/auth";
 import { movementSchema, movementTypes } from "@/model/movement";
+import { notifyStockChange } from "@/modules/realtime/notify";
 
 export async function GET(request: Request) {
   const { error } = await requireRole();
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
           userId: session.userId,
         },
         include: {
-          product: { select: { id: true, sku: true, name: true, stock: true } },
+          product: { select: { id: true, sku: true, name: true, stock: true, minStock: true } },
           user: { select: { id: true, name: true, email: true } },
         },
       });
@@ -116,6 +117,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    // RF-07: publish the change to the real-time server (WebSocket). Never fails the request.
+    await notifyStockChange(result.movement.product, "movement");
 
     return NextResponse.json({ data: result.movement }, { status: 201 });
   } catch (err) {

@@ -1,0 +1,31 @@
+// Inventory service contract (Unit 3: gRPC with Protocol Buffers).
+// Both the server and the client load this file, so they always agree on the messages.
+syntax = "proto3";
+
+package stockfacil.inventory;
+
+service InventoryService {
+  // Returns the current stock of one product by its SKU.
+  rpc GetStock (GetStockRequest) returns (StockReply);
+
+  // Returns every product whose stock is below its minimum.
+  rpc ListLowStock (ListLowStockRequest) returns (LowStockReply);
+}
+
+message GetStockRequest {
+  string sku = 1;
+}
+
+message StockReply {
+  string sku = 1;
+  string name = 2;
+  int32 stock = 3;
+  int32 min_stock = 4;
+  bool low_stock = 5;
+}
+
+message ListLowStockRequest {}
+
+message LowStockReply {
+  repeated StockReply products = 1;
+}
