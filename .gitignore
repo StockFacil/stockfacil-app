@@ -45,6 +45,8 @@ next-env.d.ts
 *.db
 *.db-journal
 
+# allow the env example (required deliverable)
 !.env.example
-.idea/!.env.example
+
+# IntelliJ
 .idea/
