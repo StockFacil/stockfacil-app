@@ -10,15 +10,15 @@ import { notifyStockChange } from "@/modules/realtime/notify";
 //   x-signature: sha256=<hex HMAC of the raw request body, using WEBHOOK_SECRET>
 
 const deliverySchema = z.object({
-  sku: z.string().trim().min(1, "sku is required").max(30),
-  quantity: z.coerce.number().int("quantity must be an integer").positive("quantity must be greater than 0").max(100000),
-  reference: z.string().trim().min(1, "reference is required").max(100),
+  sku: z.string().min(1),
+  quantity: z.number().int().positive(),
+  reference: z.string().min(1),
 });
 
 function signatureIsValid(rawBody: string, header: string | null, secret: string): boolean {
-  if (!header?.startsWith("sha256=")) return false;
+  if (!header) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
-  const received = header.slice("sha256=".length);
+  const received = header.startsWith("sha256=") ? header.slice("sha256=".length) : header;
   const a = Buffer.from(received, "hex");
   const b = Buffer.from(expected, "hex");
   // timingSafeEqual avoids revealing, through response time, how many characters matched.
