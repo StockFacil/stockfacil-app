@@ -104,6 +104,9 @@ Optional services (each in its own terminal):
 | `/catalog` | Public catalog regenerated every 60 s | ISR |
 | `/catalog/jamstack` | Prebuilt catalog that reads a public API | Jamstack |
 | `/legacy/products/[id]` | Product detail with the Pages Router | SSR (`getServerSideProps`) |
+| `/products/new`, `/products/[id]/edit` | Product forms (React Hook Form + Zod) | Client |
+| `/design-system` | Design system catalog | Client |
+| `/demo/formik`, `/demo/chakra`, `/demo/mui` | Formik form and Chakra UI / Material UI demos | Client |
 | `/api/graphql` | GraphQL endpoint with GraphiQL | — |
 
 ## Project structure
@@ -141,6 +144,7 @@ docs/             technical documentation, tests and matrices
 | `docs/backend.md` | REST API reference |
 | `docs/rendering.md` | Rendering strategies |
 | `docs/communication.md` | WebSocket, Webhook, GraphQL, gRPC and SOAP |
+| `docs/ui-ux.md` | Design system, dark mode, forms, library demos, accessibility and AI feature |
 | `docs/matriz-owasp.md` | OWASP Top 10 security matrix |
 | `docs/compliance-matrix.md` | Compliance matrix: requirement, implementation, code location and evidence |
 | `docs/pruebas.md` | Test cases, results and corrective measures |

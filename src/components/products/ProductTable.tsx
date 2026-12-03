@@ -73,7 +73,7 @@ export default function ProductTable() {
             {data.data.length === 0 ? (
                 <p className="text-zinc-500">No products match the filters.</p>
             ) : (
-                <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                         <tr>

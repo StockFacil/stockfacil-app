@@ -1,56 +1,31 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useCategories } from "@/hook/useCategories";
 import { useCurrentUser } from "@/hook/useCurrentUser";
-import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hook/useCategoryMutations";
+import { useDeleteCategory } from "@/hook/useCategoryMutations";
+import CategoryForm from "@/components/forms/CategoryForm";
+import { useToast } from "@/components/ui";
 import type { Category } from "@/api/categories";
-
-const inputClass =
-    "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900";
 
 export default function CategoryManager() {
     const { data: categories, isPending, isError, error, refetch } = useCategories();
     const { isAdmin } = useCurrentUser();
-    const createCategory = useCreateCategory();
-    const updateCategory = useUpdateCategory();
     const deleteCategory = useDeleteCategory();
+    const toast = useToast();
 
     // null = creating a new category; a Category = editing that one
     const [editing, setEditing] = useState<Category | null>(null);
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
-
-    const saving = createCategory.isPending || updateCategory.isPending;
-    const formError = createCategory.error ?? updateCategory.error;
-
-    function resetForm() {
-        setEditing(null);
-        setName("");
-        setDescription("");
-    }
 
     function startEdit(category: Category) {
         setEditing(category);
-        setName(category.name);
-        setDescription(category.description ?? "");
-        createCategory.reset();
-        updateCategory.reset();
-    }
-
-    function handleSubmit(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const input = { name: name.trim(), description: description.trim() || undefined };
-        if (editing) {
-            updateCategory.mutate({ id: editing.id, input }, { onSuccess: resetForm });
-        } else {
-            createCategory.mutate(input, { onSuccess: resetForm });
-        }
     }
 
     function handleDelete(category: Category) {
         if (!window.confirm(`Delete category "${category.name}"?`)) return;
-        deleteCategory.mutate(category.id);
+        deleteCategory.mutate(category.id, {
+            onSuccess: () => toast(`Category "${category.name}" deleted`),
+        });
     }
 
     if (isPending) {
@@ -70,55 +45,8 @@ export default function CategoryManager() {
 
     return (
         <div className="space-y-6">
-            {/* Only ADMIN can create or edit (Juan may replace this with his form component) */}
-            {isAdmin && (
-                <form
-                    onSubmit={handleSubmit}
-                    className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                    <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                        {editing ? `Edit "${editing.name}"` : "New category"}
-                    </h2>
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <label className="space-y-1 text-sm">
-                            <span>Name</span>
-                            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            <span>Description (optional)</span>
-                            <input
-                                maxLength={300}
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                className={inputClass}
-                            />
-                        </label>
-                    </div>
-
-                    {formError && (
-                        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{formError.message}</p>
-                    )}
-
-                    <div className="flex gap-3">
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900"
-                        >
-                            {saving ? "Saving..." : editing ? "Save changes" : "Create category"}
-                        </button>
-                        {editing && (
-                            <button
-                                type="button"
-                                onClick={resetForm}
-                                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700"
-                            >
-                                Cancel
-                            </button>
-                        )}
-                    </div>
-                </form>
-            )}
+            {/* Only ADMIN can create or edit: React Hook Form + Zod (CategoryForm) */}
+            {isAdmin && <CategoryForm editing={editing} onDone={() => setEditing(null)} />}
 
             {deleteCategory.isError && (
                 <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -126,7 +54,7 @@ export default function CategoryManager() {
                 </p>
             )}
 
-            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                     <tr>

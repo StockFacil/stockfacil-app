@@ -11,11 +11,11 @@ Status: **Done** = implemented and verified; **Done (to verify)** = implemented,
 | RF-01 | Authentication | Login and logout with bcrypt hashes and a signed httpOnly session cookie (8 h) | `src/app/login/page.tsx`, `src/app/api/auth/*`, `src/utils/session.ts`, `src/proxy.ts` | `docs/pruebas.md`: wrong password and unknown email → identical 401; `/api/auth/me` after logout → 401 | Done |
 | RF-02 | Authorization (2 roles) | ADMIN and EMPLOYEE; role rules in the proxy and `requireRole()` in every handler | `src/proxy.ts`, `src/utils/auth.ts`, `prisma/schema.prisma` (enum Role) | EMPLOYEE `POST /api/products` → 403; `/admin` as EMPLOYEE → redirect | Done |
 | RF-03 | CRUD of 3 related entities | Categories → Products → Movements (+ User) | `src/app/api/{categories,products,movements}/`, `src/app/{categories,products,movements}/` | `docs/pruebas.md`: create, read, update and delete cases for products and categories; IN, OUT and ADJUSTMENT movements | Done |
-| RF-04 | Forms with validation | Zod schemas shared by API and forms; error and success messages | `src/model/*.ts`, `src/components/movements/MovementForm.tsx`, `src/components/categories/CategoryManager.tsx` | Invalid price → 400 "Price must be greater than 0"; OUT greater than stock → message on the form | Done (React Hook Form / Formik versions: Juan, pending) |
+| RF-04 | Forms with validation | Zod schemas shared by API and forms; error and success messages | `src/model/*.ts`, `src/components/forms/*`, `src/components/movements/MovementForm.tsx` | Invalid price → 400 "Price must be greater than 0"; OUT greater than stock → message on the form | Done |
 | RF-05 | Search, filters, pagination | `search`, `categoryId`, `lowStock`, `page`, `limit` on the API; Zustand store for filters | `src/app/api/products/route.ts`, `src/hook/useInventoryStore.ts`, `src/components/products/*` | `lowStock=true` → 4 products; `categoryId=1&limit=2` → 2 of 4, 2 pages | Done |
 | RF-06 | Dashboard | Total products, low stock, inventory value, movements today | `src/app/api/dashboard/route.ts`, `src/components/Dashboard.tsx` | Dashboard updated after registering a movement (Movements today: 1, Low stock: 3) | Done |
-| RF-07 | APIs and event notification | REST API + WebSocket events `stock:low` / `stock:updated` | `src/app/api/*`, `src/modules/realtime/`, `src/hook/useStockAlerts.ts`, `src/components/realtime/StockAlertBanner.tsx` | `docs/communication.md` test cases (alert appears without reloading) | Done (to verify) |
-| RF-08 | Responsive | Tailwind responsive classes; mobile-first layout | `src/app/**`, `src/components/**` | Screens in mobile, tablet and desktop (Juan's layout pending) | Partial |
+| RF-07 | APIs and event notification | REST API + WebSocket events `stock:low` / `stock:updated` | `src/app/api/*`, `src/modules/realtime/`, `src/hook/useStockAlerts.ts`, `src/components/realtime/StockAlertBanner.tsx` | Verified: "Live updates on" and low stock alert shown on the dashboard without reloading after an OUT movement | Done |
+| RF-08 | Responsive | Mobile-first header with hamburger menu; responsive grids and scrollable tables | `src/components/AppHeader.tsx`, `src/components/layout/MobileNav.tsx`, `src/components/**` | `docs/ui-ux.md` tests (viewport below 768 px) | Done (to verify) |
 | RF-09 | Real persistence | SQLite database with Prisma migrations and seed | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `src/utils/prisma.ts` | `npx prisma migrate dev` + seed: 2 users, 4 categories, 15 products | Done |
 | RF-10 | Error handling | Controlled API errors; "Could not connect" on network failures; error and 404 pages | `src/api/client.ts`, `src/app/error.tsx`, `src/app/not-found.tsx`, every `route.ts` | Unknown route → custom 404; forced error → "Something went wrong" with "Try again" | Done |
 
@@ -26,10 +26,10 @@ Status: **Done** = implemented and verified; **Done (to verify)** = implemented,
 | TanStack Query | 2 queries, 1 mutation, loading/error, cache invalidation | 5 queries, 4+ mutations; `invalidateQueries` after each mutation and on real-time events | `src/hook/use*.ts`, `src/config/QueryProvider.tsx` | Done |
 | Tailwind CSS | Substantial utility and responsive usage | All screens styled with Tailwind 4 | `src/app/**`, `src/components/**` | Done |
 | Zustand | Global store shared by several components | `useInventoryStore` used by search, category filter, low stock toggle and table | `src/hook/useInventoryStore.ts` | Done |
-| React Hook Form | At least 2 forms with validation | Product and category forms | — | Pending (Juan) |
-| Formik | 1 form + comparison with React Hook Form | Movement form and comparison document | — | Pending (Juan) |
-| Chakra UI | Small component demo | `/demo/chakra` | — | Pending (Juan) |
-| Material UI | Demo screen and customization review | `/demo/mui` | — | Pending (Juan) |
+| React Hook Form | At least 2 forms with validation | Product and category forms with `zodResolver` | `src/components/forms/ProductForm.tsx`, `src/components/forms/CategoryForm.tsx` | Done |
+| Formik | 1 form + comparison with React Hook Form | Movement form with Yup; comparison table in `docs/ui-ux.md` | `src/components/forms/FormikMovementForm.tsx`, `/demo/formik` | Done |
+| Chakra UI | Small component demo | Dashboard data with Chakra components | `src/app/demo/chakra/page.tsx` | Done |
+| Material UI | Demo screen and customization review | Product table with custom theme; evaluation in `docs/ui-ux.md` | `src/app/demo/mui/page.tsx` | Done |
 
 ## 3. Unit 2 — Architecture and rendering
 
@@ -72,14 +72,14 @@ Full matrix with OWASP Top 10 mapping: `docs/matriz-owasp.md`.
 
 | Approach | Implementation | Code location | Status |
 | --- | --- | --- | --- |
-| Responsive and adaptive | Tailwind responsive grid and tables | `src/components/**` | Partial (Juan's layout pending) |
-| Mobile-first | Mobile navigation (hamburger menu) | — | Pending (Juan) |
+| Responsive and adaptive | Responsive grids, forms and scrollable tables | `src/components/**` | Done |
+| Mobile-first | Hamburger menu below `md` | `src/components/layout/MobileNav.tsx` | Done |
 | Minimalism and functional design | Clear hierarchy, consistent headers and cards | `src/components/AppHeader.tsx`, `src/components/Dashboard.tsx` | Done |
-| Dark mode with persistence | Toggle with `next-themes` | — | Pending (Juan); the app currently follows the system theme only |
-| Microinteractions | Loading states, success and error messages, live update indicator | `src/components/**` | Partial |
-| Accessibility | Labels, `aria-live` messages, keyboard focus | `src/app/login/page.tsx`, `src/components/realtime/StockAlertBanner.tsx` | Partial |
-| Design system | Reusable components and tokens | `src/components/ui/` | Pending (Juan) |
-| AI-assisted interface | Product description or restock suggestions | — | Pending (Juan) |
+| Dark mode with persistence | Toggle with `next-themes`, saved in localStorage | `src/config/ThemeProvider.tsx`, `src/components/layout/ThemeToggle.tsx`, `src/app/globals.css` | Done |
+| Microinteractions | Button spinners, toasts, delete confirmation, live update indicator | `src/components/ui/*`, `src/components/**` | Done |
+| Accessibility | Labels, `aria-invalid`/`aria-describedby`, `aria-live`, keyboard focus | `src/components/ui/Field.tsx`, `src/components/layout/MobileNav.tsx` | Done |
+| Design system | Reusable components and brand tokens; catalog page | `src/components/ui/`, `src/app/globals.css`, `/design-system` | Done |
+| AI-assisted interface | Rule-based product description generator with documented limitations | `src/modules/ai/describeProduct.ts`, `ProductForm.tsx` | Done (prototype) |
 
 ## 7. Deliverables
 
@@ -87,7 +87,7 @@ Full matrix with OWASP Top 10 mapping: `docs/matriz-owasp.md`.
 | --- | --- | --- | --- |
 | 1 | Repository with commit history, README and `.env.example` without real credentials | GitHub `StockFacil/stockfacil-app` | Done |
 | 2 | Working application with reproducible local instructions | `README.md` | Done |
-| 3 | Technical report | `Technical_Report_StockFacil.docx` | In progress (UI/UX section pending) |
+| 3 | Technical report | `Technical_Report_StockFacil.docx` | Done |
 | 4 | Compliance matrix | This file | Done |
-| 5 | Test evidence: cases, results, incidents and corrective measures | `docs/pruebas.md`, technical report section 14 | Done (UI/UX and communication runs pending) |
+| 5 | Test evidence: cases, results, incidents and corrective measures | `docs/pruebas.md`, `docs/communication.md`, `docs/ui-ux.md`, technical report section 16 | Done |
 | 6 | Group presentation and live demo | — | Pending |
