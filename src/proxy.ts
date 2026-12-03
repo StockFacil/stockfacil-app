@@ -4,7 +4,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/utils/session";
 // Next.js 16 renamed "middleware" to "proxy". It runs before every matched request.
 
 // Pages and endpoints anyone can open without signing in.
-const PUBLIC_PATHS = ["/login", "/about", "/catalog", "/api/auth/login", "/api/webhooks"];
+const PUBLIC_PATHS = ["/login", "/about", "/catalog", "/api/auth/login", "/api/webhooks", "/api/public"];
 
 // Pages only an ADMIN can open.
 const ADMIN_ONLY_PAGES = ["/admin"];
