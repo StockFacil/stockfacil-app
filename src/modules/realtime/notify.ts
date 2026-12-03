@@ -11,7 +11,7 @@ export interface StockEventProduct {
 }
 
 async function publish(event: "stock:low" | "stock:updated", payload: unknown): Promise<void> {
-  const url = process.env.REALTIME_URL;
+  const url = process.env.REALTIME_URL ?? "http://localhost:4001";
   const secret = process.env.REALTIME_SECRET;
   if (!url || !secret) return; // real-time notifications are optional
 
@@ -46,4 +46,19 @@ export async function notifyStockChange(product: StockEventProduct, source: "mov
   if (product.stock < product.minStock) {
     await publish("stock:low", payload);
   }
+}
+
+/** Publishes only the general stock update event. */
+export async function notifyStockUpdated(product: StockEventProduct, source: "movement" | "webhook"): Promise<void> {
+  const payload = {
+    productId: product.id,
+    sku: product.sku,
+    name: product.name,
+    stock: product.stock,
+    minStock: product.minStock,
+    source,
+    at: new Date().toISOString(),
+  };
+
+  await publish("stock:updated", payload);
 }

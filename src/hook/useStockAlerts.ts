@@ -44,6 +44,10 @@ export function useStockAlerts() {
     });
 
     return () => {
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("stock:updated");
+      socket.off("stock:low");
       socket.disconnect();
     };
   }, [queryClient]);

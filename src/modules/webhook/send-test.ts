@@ -1,9 +1,9 @@
 // Sends test deliveries to the supplier webhook: one correctly signed and one with a wrong signature.
-// Usage (with "npm run dev" running): npm run webhook:test [sku] [quantity]
+// Usage (with "npm run dev" running): npx tsx src/modules/webhook/send-test.ts
 import "dotenv/config";
 import { createHmac } from "node:crypto";
 
-const APP_URL = process.env.APP_ORIGIN || "http://localhost:3000";
+const APP_URL = "http://localhost:3000";
 const SECRET = process.env.WEBHOOK_SECRET;
 
 if (!SECRET) {
@@ -26,11 +26,19 @@ async function send(label: string, secret: string) {
   console.log(`\n${label}`);
   console.log(`  POST /api/webhooks/supplier -> ${response.status}`);
   console.log(`  ${await response.text()}`);
+  return response.status;
 }
 
 async function main() {
-  await send("1) Valid signature (expected 201, stock increases)", SECRET!);
-  await send("2) Wrong signature (expected 401, nothing changes)", "not-the-real-secret");
+  const validStatus = await send("1) Valid signature (expected 201, stock increases)", SECRET!);
+  const invalidStatus = await send("2) Wrong signature (expected 401, nothing changes)", "not-the-real-secret");
+
+  if (validStatus !== 201) {
+    throw new Error(`Valid signature test returned HTTP ${validStatus}, expected 201`);
+  }
+  if (invalidStatus !== 401) {
+    throw new Error(`Invalid signature test returned HTTP ${invalidStatus}, expected 401`);
+  }
 }
 
 main().catch((error) => {

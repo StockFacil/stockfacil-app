@@ -1,5 +1,164 @@
 # Backend Test Report (CRUD + REST API + OWASP Security)
 
+## Communication Mechanisms Verification
+
+Start the required processes in separate terminals:
+
+```bash
+npm run dev
+npm run realtime:server
+npm run grpc:server
+npm run soap:server
+```
+
+### Environment setup
+
+Set these variables in `.env`:
+
+```text
+WEBHOOK_SECRET=<shared HMAC secret>
+REALTIME_URL=http://localhost:4001
+NEXT_PUBLIC_REALTIME_URL=http://localhost:4001
+REALTIME_SECRET=<shared realtime secret>
+REALTIME_PORT=4001
+GRPC_PORT=50051
+SOAP_PORT=8001
+```
+
+Keep the demo values in `.env.example` as placeholders. Use `npx prisma db seed` after setting the seed password variables.
+
+### Supplier webhook
+
+With Next.js running:
+
+```bash
+npx tsx src/modules/webhook/send-test.ts
+```
+
+| Check | Expected |
+| --- | --- |
+| Valid HMAC-SHA256 signature | `201` and an increase in the product stock |
+| Invalid signature | `401 {"error":"Invalid signature"}` |
+| Missing signature | `401 {"error":"Invalid signature"}` |
+| Quantity as zero or a decimal, missing SKU/reference, or invalid JSON | `400` |
+| Unknown SKU | `404 {"error":"Product not found"}` |
+
+The test script must explicitly verify the valid request and invalid-signature request.
+
+### Real-time server
+
+Check that the server is running:
+
+```bash
+curl.exe -i http://localhost:4001/health
+```
+
+Expected: `200 OK` with a JSON response containing `status: "ok"`.
+
+Check the protected publish endpoint without a secret:
+
+```bash
+curl.exe -i -X POST http://localhost:4001/emit -H "Content-Type: application/json" -d "{\"event\":\"stock:low\",\"payload\":{\"productId\":1}}"
+```
+
+Expected: `401` `{"error":"Invalid realtime secret"}`.
+
+Check a valid emit:
+
+```bash
+curl.exe -i -X POST http://localhost:4001/emit -H "Content-Type: application/json" -H "x-realtime-secret: <REALTIME_SECRET>" -d "{\"event\":\"stock:low\",\"payload\":{\"productId\":1,\"sku\":\"BEV-003\",\"name\":\"Orange juice 1 L\",\"stock\":6,\"minStock\":10}}"
+```
+
+Expected: `200`, with a JSON response containing `delivered: true`.
+
+Register an `OUT` movement that makes `stock < minStock`. The API must still return `201` even if the real-time server is offline; the low-stock notification should then fail only in the server log.
+
+### GraphQL
+
+Open `http://localhost:3000/api/graphql` in a browser with an active session.
+
+Product query:
+
+```graphql
+query {
+  products(search: "milk") {
+    id
+    sku
+    name
+    stock
+    lowStock
+  }
+}
+```
+
+Expected: `200` with an array of matching products. It should include only matches for name or SKU.
+
+Admin category mutation:
+
+```graphql
+mutation {
+  createCategory(name: "Frozen", description: "Frozen food") {
+    id
+    name
+    description
+  }
+}
+```
+
+Expected as `ADMIN`: `200` with a GraphQL `data` object containing the created category.
+
+Expected as `EMPLOYEE` or without a session: GraphQL data should contain an error with message `Forbidden`.
+
+### gRPC
+
+In a separate terminal:
+
+```bash
+npm run grpc:client BEV-001
+```
+
+Expected:
+
+- `GetStock("BEV-001")` prints the stock reply.
+- `ListLowStock()` prints a table containing products whose stock is below `minStock`.
+
+Unknown SKU check:
+
+```bash
+npm run grpc:client UNKNOWN-SKU
+```
+
+Expected: `GetStock("UNKNOWN-SKU") -> error NOT_FOUND: Product UNKNOWN-SKU not found`.
+
+### SOAP
+
+In a separate terminal:
+
+```bash
+npm run soap:client DAI-002
+```
+
+Expected:
+
+- The SOAP XML request and response envelopes are printed.
+- `GetProductPrice("DAI-002")` returns `found: true`, the product name, price, and `USD` currency.
+
+Unknown SKU check:
+
+```bash
+npm run soap:client UNKNOWN-SKU
+```
+
+Expected: `found: false`.
+
+Verify the WSDL in a browser or with:
+
+```bash
+curl.exe -i "http://localhost:8001/wsdl?wsdl"
+```
+
+Expected: `200` with XML/WSDL content.
+
 Owner: Ney  
 Branches: `feature/backend-crud`, `docs/architecture-and-security`
 

@@ -9,7 +9,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Server } from "socket.io";
 
 const PORT = Number(process.env.REALTIME_PORT) || 4001;
-const ALLOWED_ORIGIN = process.env.APP_ORIGIN || "http://localhost:3000";
+const ALLOWED_ORIGIN = "http://localhost:3000";
 const SECRET = process.env.REALTIME_SECRET;
 
 if (!SECRET || SECRET.length < 16) {
